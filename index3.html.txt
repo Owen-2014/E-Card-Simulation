@@ -1,0 +1,570 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenDebit - Premium Electronic Card</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(30, 64, 175, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(17, 24, 39, 0.9) 0, transparent 50%);
+        }
+        
+        /* Font khusus angka kartu agar presisi mirip kartu fisik */
+        .card-number-font {
+            font-family: 'Share Tech Mono', monospace;
+            letter-spacing: 0.18em;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        .mono-font {
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        /* 3D Card Flip Setup */
+        .card-container {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+
+        /* Memastikan konten belakang tidak terbalik secara cermin */
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* Glassmorphism & Custom Glow Effects */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .blue-glow {
+            box-shadow: 0 0 30px rgba(29, 78, 216, 0.25);
+        }
+
+        .blue-glow-hover:hover {
+            box-shadow: 0 0 40px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Hide Scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col justify-between overflow-x-hidden antialiased">
+
+    <!-- Header / Navbar -->
+    <header class="w-full max-w-6xl mx-auto px-6 py-5 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                <i class="fa-solid fa-wind text-white text-lg"></i>
+            </div>
+            <div>
+                <span class="text-xl font-extrabold tracking-wider bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent">ZenDebit</span>
+                <span class="text-xs block text-gray-500 font-medium tracking-widest -mt-1">PREMIUM DIGITAL</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="px-3 py-1.5 rounded-full bg-blue-950/40 border border-blue-800/40 text-blue-400 text-xs font-semibold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Sistem Aktif
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-md mx-auto px-4 flex-grow flex flex-col justify-center py-6">
+        
+        <!-- Saldo Panel Utama -->
+        <div class="text-center mb-6">
+            <p class="text-gray-400 text-xs font-bold uppercase tracking-widest mb-1">Total Saldo Tersedia</p>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight flex items-center justify-center gap-2">
+                <span class="text-blue-500 font-bold text-2xl md:text-3xl">$</span>
+                <span id="balance-display" class="transition-all duration-300 font-semibold">800.99</span>
+                <span class="text-xs font-bold text-gray-500 self-end mb-1.5 tracking-wider">USD</span>
+            </h1>
+        </div>
+
+        <!-- 3D Card Container -->
+        <div class="card-container w-full h-56 mb-8 relative cursor-pointer" onclick="flipCard()">
+            <!-- Hint to Flip -->
+            <div class="absolute -top-6 right-2 text-[11px] text-blue-400/80 flex items-center gap-1.5 font-semibold tracking-wider animate-pulse">
+                <i class="fa-solid fa-rotate"></i> Ketuk kartu untuk balik
+            </div>
+
+            <div id="card-inner" class="card-inner w-full h-full relative rounded-2xl shadow-2xl">
+                
+                <!-- BAGIAN DEPAN KARTU (FRONT) -->
+                <div class="card-front p-6 flex flex-col justify-between overflow-hidden bg-gradient-to-br from-blue-900 via-blue-950 to-black border border-blue-500/30 blue-glow">
+                    <!-- Grid background pattern -->
+                    <div class="absolute inset-0 bg-[radial-gradient(#1e3a8a_1px,transparent_1px)] [background-size:16px_16px] opacity-20 pointer-events-none"></div>
+                    <!-- Ambient Light Glow in Card -->
+                    <div class="absolute -right-20 -top-20 w-48 h-48 rounded-full bg-blue-500/20 blur-3xl pointer-events-none"></div>
+                    <div class="absolute -left-20 -bottom-20 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none"></div>
+
+                    <!-- Front Header -->
+                    <div class="flex justify-between items-center z-10">
+                        <div>
+                            <p class="text-sm font-extrabold text-white tracking-widest uppercase">ZenDebit</p>
+                            <span class="text-[9px] text-blue-400/80 tracking-widest block font-bold -mt-0.5">PREMIUM PLATINUM</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <!-- NFC Icon -->
+                            <i class="fa-solid fa-wifi text-gray-300 text-xs rotate-90 opacity-80"></i>
+                            <!-- Card Brand Logo -->
+                            <div class="flex -space-x-2">
+                                <div class="w-[26px] h-[26px] rounded-full bg-blue-500/80 backdrop-blur-sm border border-white/10"></div>
+                                <div class="w-[26px] h-[26px] rounded-full bg-cyan-400/60 backdrop-blur-sm border border-white/10"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chip and Contactless -->
+                    <div class="flex items-center justify-between z-10 my-1">
+                        <!-- Holographic EMV Chip -->
+                        <div class="w-10 h-7 rounded-md bg-gradient-to-br from-yellow-200 via-amber-400 to-yellow-600 p-[1px] shadow-inner">
+                            <div class="w-full h-full bg-amber-500/20 rounded-[5px] grid grid-cols-3 gap-0.5 p-1">
+                                <div class="border-r border-b border-amber-300/30"></div>
+                                <div class="border-r border-b border-amber-300/30"></div>
+                                <div class="border-b border-amber-300/30"></div>
+                                <div class="border-r border-amber-300/30"></div>
+                                <div class="border-r border-amber-300/30"></div>
+                                <div class=""></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Number & Holder -->
+                    <div class="z-10">
+                        <div class="flex justify-between items-center mb-2">
+                            <span id="card-number" class="text-xl md:text-2xl text-gray-100 card-number-font font-medium">
+                                ••••  ••••  ••••  8902
+                            </span>
+                            <button onclick="toggleCardNumber(event)" class="text-gray-400 hover:text-blue-400 p-1.5 rounded-full hover:bg-white/5 transition-all duration-200">
+                                <i id="eye-icon" class="fa-solid fa-eye-slash text-xs"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="flex justify-between items-end border-t border-white/5 pt-2">
+                            <div>
+                                <p class="text-[8px] text-blue-400/80 tracking-widest font-bold uppercase mb-0.5">NAMA PEMEGANG</p>
+                                <p class="text-xs font-semibold tracking-wider text-white uppercase">Alex Wijaya</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[8px] text-blue-400/80 tracking-widest font-bold uppercase mb-0.5">MASA BERLAKU</p>
+                                <p class="text-xs font-semibold tracking-wider text-white mono-font">12/30</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAGIAN BELAKANG KARTU (BACK) -->
+                <div class="card-back py-5 flex flex-col justify-between overflow-hidden bg-gradient-to-br from-black via-slate-950 to-blue-950 border border-blue-900/40 blue-glow">
+                    
+                    <!-- Magnetic Stripe -->
+                    <div class="w-full h-9 bg-black absolute top-5 left-0"></div>
+
+                    <!-- Signature & CVV Panel -->
+                    <div class="px-6 mt-11 z-10">
+                        <p class="text-[8px] text-gray-400 tracking-widest font-bold uppercase mb-1">TANDA TANGAN OTORISASI</p>
+                        <div class="flex items-center">
+                            <!-- Signature Area -->
+                            <div class="flex-grow h-8 bg-gradient-to-r from-gray-200 to-gray-300 rounded-l px-3 flex items-center italic text-gray-800 font-serif text-xs select-none tracking-widest font-bold">
+                                Alex Wijaya
+                            </div>
+                            <!-- CVV -->
+                            <div class="bg-amber-400 text-black font-bold h-8 px-4 flex items-center justify-center rounded-r mono-font text-xs tracking-wider">
+                                <span id="cvv-display">***</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Info & Support -->
+                    <div class="px-6 z-10 flex justify-between items-end text-gray-400 border-t border-white/5 pt-3">
+                        <div class="text-[8px] leading-relaxed max-w-[75%] font-medium text-gray-500">
+                            <p>Kartu ini diterbitkan oleh ZenDebit Digital Bank sesuai lisensi internasional. Harap segera laporkan jika kartu hilang.</p>
+                            <p class="mt-0.5 text-blue-400/80 font-bold">Layanan Pelanggan: support@zendebit.com</p>
+                        </div>
+                        <div class="text-right mb-0.5">
+                            <span class="text-xs font-black tracking-widest text-blue-500">ZenDebit</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Quick Actions & Control Panel -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <button onclick="openSimulationModal('topup')" class="glass-panel p-3 rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-blue-950/30 border border-gray-800 hover:border-blue-500/50 transition-all duration-300">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                    <i class="fa-solid fa-arrow-down text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-gray-300">Top Up</span>
+            </button>
+            <button onclick="openSimulationModal('pay')" class="glass-panel p-3 rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-blue-950/30 border border-gray-800 hover:border-blue-500/50 transition-all duration-300">
+                <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                    <i class="fa-solid fa-arrow-up text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-gray-300">Belanja</span>
+            </button>
+            <button onclick="toggleCardFlipBtn()" class="glass-panel p-3 rounded-xl flex flex-col items-center justify-center gap-1.5 hover:bg-blue-950/30 border border-gray-800 hover:border-blue-500/50 transition-all duration-300">
+                <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+                    <i class="fa-solid fa-arrows-rotate text-sm"></i>
+                </div>
+                <span class="text-xs font-semibold text-gray-300">Balik Kartu</span>
+            </button>
+        </div>
+
+        <!-- Riwayat Transaksi -->
+        <div class="glass-panel rounded-2xl p-4 flex-grow flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xs font-extrabold text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                    <i class="fa-solid fa-receipt text-blue-500 text-sm"></i> Aktivitas Terakhir
+                </h3>
+                <span class="text-[10px] text-blue-400 font-extrabold uppercase tracking-widest bg-blue-950/50 px-2.5 py-1 rounded-full border border-blue-900/30">Real-time</span>
+            </div>
+
+            <!-- List Transaksi -->
+            <div id="transaction-list" class="space-y-3 max-h-48 overflow-y-auto no-scrollbar pr-1 flex-grow">
+                <!-- Data transaksi awal (dummy) -->
+                <div class="flex justify-between items-center p-2.5 rounded-xl bg-gray-950/45 border border-gray-900">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-blue-950 text-blue-400 flex items-center justify-center text-xs">
+                            <i class="fa-brands fa-spotify"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-200">Spotify Premium</p>
+                            <p class="text-[10px] text-gray-500">Kemarin, 14:20</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-rose-400 font-semibold">- $14.99 USD</span>
+                </div>
+
+                <div class="flex justify-between items-center p-2.5 rounded-xl bg-gray-950/45 border border-gray-900">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-blue-950 text-blue-400 flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-cloud"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-200">Cloud Hosting</p>
+                            <p class="text-[10px] text-gray-500">25 Jun, 09:12</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-rose-400 font-semibold">- $45.00 USD</span>
+                </div>
+
+                <div class="flex justify-between items-center p-2.5 rounded-xl bg-gray-950/45 border border-gray-900">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-950 text-emerald-400 flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-wallet"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-200">Sistem Top Up</p>
+                            <p class="text-[10px] text-gray-500">24 Jun, 18:30</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-emerald-400 font-semibold">+ $150.00 USD</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-4 text-[10px] text-gray-600 z-10 tracking-wider">
+        <p>&copy; 2026 ZenDebit Digital. Dilindungi oleh Enkripsi 256-Bit.</p>
+    </footer>
+
+    <!-- MODAL SIMULASI TRANSAKSI -->
+    <div id="sim-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 border border-blue-900/50 transform scale-95 transition-transform duration-300" id="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h4 id="modal-title" class="text-sm font-bold text-white flex items-center gap-2 uppercase tracking-wider">
+                    <!-- Dinamis via JS -->
+                </h4>
+                <button onclick="closeSimulationModal()" class="text-gray-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5" id="label-desc">Keterangan / Nama Toko</label>
+                    <input type="text" id="sim-desc" class="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-sm text-gray-200 focus:outline-none focus:border-blue-500 transition-colors" placeholder="Contoh: Kopi Starbucks atau Transfer Dana">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-gray-400 font-bold uppercase tracking-wider mb-1.5">Jumlah ($ USD)</label>
+                    <input type="number" step="0.01" id="sim-amount" class="w-full bg-gray-950 border border-gray-800 rounded-lg px-3 py-2 text-sm text-gray-200 font-semibold focus:outline-none focus:border-blue-500 transition-colors" placeholder="0.00">
+                </div>
+
+                <div class="pt-2">
+                    <button onclick="processSimulation()" id="submit-btn" class="w-full py-2.5 rounded-lg font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-all duration-200 flex items-center justify-center gap-2">
+                        Proses Transaksi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFIKASI POPUP (Mengganti window.alert) -->
+    <div id="custom-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 glass-panel border border-blue-500/30 px-5 py-3 rounded-xl flex items-center gap-3 shadow-2xl z-50 hidden opacity-0 transition-all duration-300">
+        <div id="noti-icon" class="w-7 h-7 rounded-full flex items-center justify-center text-xs"></div>
+        <div>
+            <p id="noti-text" class="text-xs font-bold text-gray-200"></p>
+        </div>
+    </div>
+
+    <!-- Script Logika Aplikasi -->
+    <script>
+        // State Saldo & Status Kartu
+        let currentBalance = 800.99;
+        let isCardHidden = true;
+        let activeModalType = ''; // 'topup' atau 'pay'
+
+        // Data Elemen DOM
+        const balanceDisplay = document.getElementById('balance-display');
+        const cardNumberDisplay = document.getElementById('card-number');
+        const eyeIcon = document.getElementById('eye-icon');
+        const cvvDisplay = document.getElementById('cvv-display');
+        const cardInner = document.getElementById('card-inner');
+        const transactionList = document.getElementById('transaction-list');
+        
+        // Modal elements
+        const simModal = document.getElementById('sim-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalTitle = document.getElementById('modal-title');
+        const labelDesc = document.getElementById('label-desc');
+        const simDesc = document.getElementById('sim-desc');
+        const simAmount = document.getElementById('sim-amount');
+        const submitBtn = document.getElementById('submit-btn');
+
+        // Notification elements
+        const notification = document.getElementById('custom-notification');
+        const notiIcon = document.getElementById('noti-icon');
+        const notiText = document.getElementById('noti-text');
+
+        // Format angka ke format uang desimal
+        function formatMoney(amount) {
+            return amount.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+        }
+
+        // Tampilkan Notifikasi Kustom
+        function showNotification(message, type = 'success') {
+            notiText.textContent = message;
+            
+            if (type === 'success') {
+                notiIcon.className = 'w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center';
+                notiIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+            } else {
+                notiIcon.className = 'w-7 h-7 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center';
+                notiIcon.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+            }
+
+            // Show animation
+            notification.classList.remove('hidden');
+            setTimeout(() => {
+                notification.classList.remove('opacity-0');
+                notification.classList.add('opacity-100');
+            }, 10);
+
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('opacity-100');
+                notification.classList.add('opacity-0');
+                setTimeout(() => {
+                    notification.classList.add('hidden');
+                }, 300);
+            }, 3000);
+        }
+
+        // Toggle sembunyikan nomor kartu
+        function toggleCardNumber(event) {
+            event.stopPropagation(); // Mencegah card ikut ter-flip saat tombol ini diklik
+            isCardHidden = !isCardHidden;
+            
+            if (isCardHidden) {
+                cardNumberDisplay.textContent = '••••  ••••  ••••  8902';
+                cvvDisplay.textContent = '***';
+                eyeIcon.className = 'fa-solid fa-eye-slash text-xs';
+                showNotification('Detail kartu berhasil disembunyikan', 'success');
+            } else {
+                cardNumberDisplay.textContent = '4532  8901  4110  8902';
+                cvvDisplay.textContent = '357';
+                eyeIcon.className = 'fa-solid fa-eye text-xs';
+                showNotification('Detail sensitif ditampilkan', 'success');
+            }
+        }
+
+        // Balik kartu manual (Click pada card)
+        function flipCard() {
+            cardInner.classList.toggle('flipped');
+        }
+
+        // Balik kartu via Button Control
+        function toggleCardFlipBtn() {
+            cardInner.classList.toggle('flipped');
+        }
+
+        // Membuka modal simulasi
+        function openSimulationModal(type) {
+            activeModalType = type;
+            simDesc.value = '';
+            simAmount.value = '';
+
+            if (type === 'topup') {
+                modalTitle.innerHTML = '<i class="fa-solid fa-arrow-down text-emerald-400"></i> Top Up Saldo';
+                labelDesc.textContent = 'Sumber Dana';
+                simDesc.placeholder = 'Contoh: Transfer Bank Mandiri, PayPal';
+                submitBtn.className = 'w-full py-2.5 rounded-lg font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-200 flex items-center justify-center gap-2';
+                submitBtn.textContent = 'Tambah Saldo';
+            } else {
+                modalTitle.innerHTML = '<i class="fa-solid fa-arrow-up text-rose-400"></i> Simulasi Belanja';
+                labelDesc.textContent = 'Nama Toko / Merchant';
+                simDesc.placeholder = 'Contoh: Steam Wallet, Netflix, Amazon';
+                submitBtn.className = 'w-full py-2.5 rounded-lg font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white transition-all duration-200 flex items-center justify-center gap-2';
+                submitBtn.textContent = 'Bayar Sekarang';
+            }
+
+            simModal.classList.remove('hidden');
+            setTimeout(() => {
+                simModal.classList.remove('opacity-0');
+                simModal.classList.add('opacity-100');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        // Menutup modal simulasi
+        function closeSimulationModal() {
+            simModal.classList.remove('opacity-100');
+            simModal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            setTimeout(() => {
+                simModal.classList.add('hidden');
+            }, 300);
+        }
+
+        // Memproses simulasi transaksi
+        function processSimulation() {
+            const desc = simDesc.value.trim();
+            const amount = parseFloat(simAmount.value);
+
+            if (!desc) {
+                showNotification('Harap masukkan keterangan transaksi!', 'error');
+                return;
+            }
+
+            if (isNaN(amount) || amount <= 0) {
+                showNotification('Harap masukkan nominal yang valid!', 'error');
+                return;
+            }
+
+            if (activeModalType === 'pay') {
+                if (amount > currentBalance) {
+                    showNotification('Saldo tidak mencukupi untuk transaksi ini!', 'error');
+                    return;
+                }
+                currentBalance -= amount;
+                addTransaction(desc, amount, 'expense');
+                showNotification(`Pembayaran di ${desc} sukses!`, 'success');
+            } else if (activeModalType === 'topup') {
+                currentBalance += amount;
+                addTransaction(desc, amount, 'income');
+                showNotification(`Top Up senilai $${formatMoney(amount)} berhasil!`, 'success');
+            }
+
+            // Update Tampilan Saldo
+            balanceDisplay.textContent = formatMoney(currentBalance);
+            
+            // Tutup Modal
+            closeSimulationModal();
+        }
+
+        // Menambahkan record transaksi baru ke riwayat secara dinamis
+        function addTransaction(title, amount, type) {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' Hari ini';
+            
+            const transactionItem = document.createElement('div');
+            transactionItem.className = "flex justify-between items-center p-2.5 rounded-xl bg-gray-950/45 border border-gray-900 animate-pulse";
+            
+            let iconMarkup = '';
+            let amountMarkup = '';
+
+            if (type === 'expense') {
+                iconMarkup = `
+                    <div class="w-8 h-8 rounded-lg bg-rose-950/40 text-rose-400 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                `;
+                amountMarkup = `<span class="text-xs font-bold text-rose-400">- $${formatMoney(amount)} USD</span>`;
+            } else {
+                iconMarkup = `
+                    <div class="w-8 h-8 rounded-lg bg-emerald-950/40 text-emerald-400 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-arrow-down-long"></i>
+                    </div>
+                `;
+                amountMarkup = `<span class="text-xs font-bold text-emerald-400">+ $${formatMoney(amount)} USD</span>`;
+            }
+
+            transactionItem.innerHTML = `
+                <div class="flex items-center gap-2.5">
+                    ${iconMarkup}
+                    <div>
+                        <p class="text-xs font-bold text-gray-200">${title}</p>
+                        <p class="text-[10px] text-gray-500">${timeString}</p>
+                    </div>
+                </div>
+                ${amountMarkup}
+            `;
+
+            // Insert di posisi paling atas dari riwayat transaksi
+            transactionList.insertBefore(transactionItem, transactionList.firstChild);
+
+            // Matikan efek pulse setelah animasi masuk selesai
+            setTimeout(() => {
+                transactionItem.classList.remove('animate-pulse');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
+
+```
